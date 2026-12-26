@@ -1,0 +1,105 @@
+# 高信頼性ドライブレコーダーシステム 設定ファイル
+
+# ==========================================
+# カメラ入力設定
+# ==========================================
+[camera]
+device_id = 0                    # 使用するカメラのデバイス番号（0は既定の1台目）
+backend = "dshow"                # OpenCVのキャプチャバックエンド（Windowsではdshow推奨）
+width = 1280                     # 録画・取得解像度（幅・px）
+height = 720                     # 録画・取得解像度（高さ・px）
+fps = 30.0                       # カメラから取得する元フレームレート（fps）
+frame_decimation = 2             # 間引き係数（2なら元30fpsを実効15fpsにして録画）
+fourcc = "MJPG"                  # カメラ映像の圧縮形式（MJPGはUSB帯域を抑えやすい）
+expected_name = ""               # 期待するカメラ名（空文字の場合は名前チェックなし）
+max_cfr_duplicate_frames = 3     # CFR同期時に1スロットあたり許容する最大複製フレーム数
+freeze_timeout_seconds = 10.0    # フレーム更新が途絶えてからフリーズと判定する秒数
+reconnect_interval_seconds = 5.0 # カメラ異常・切断時に再接続を試みる間隔（秒）
+
+# ==========================================
+# FFmpeg 設定
+# ==========================================
+[ffmpeg]
+executable_path = ""             # ffmpeg.exeのパス（空文字の場合はPATH等から自動検出）
+
+# ==========================================
+# 通常録画設定
+# ==========================================
+[recording]
+segment_seconds = 3600           # 通常録画1ファイルあたりの長さ（秒・3600＝1時間）
+split_mode = "elapsed"           # 分割方式（elapsed＝経過時間ベース）
+file_prefix = ""                 # 録画ファイル名の先頭プレフィックス（空文字は既定名）
+auto_start = true                # アプリ起動時に自動で通常録画を開始するか
+video_codec = "libx264"          # 出力映像コーデック（H.264ソフトウェアエンコード）
+crf = 23                         # 画質品質値（小さいほど高画質・大容量、18〜28が目安）
+preset = "ultrafast"             # エンコード速度優先度（低負荷・安定稼働のためultrafast）
+normal_queue_max_seconds = 3     # 通常録画の非同期書込キューに保持できる最大秒数
+
+# ==========================================
+# ストレージ・転送・容量管理設定
+# ==========================================
+[storage]
+staging_dir = "./staging_recordings"    # 一時書込先ディレクトリ（内蔵SSD推奨）
+temp_event_dir = "./temp_events"        # イベント録画の一時生成先ディレクトリ
+archive_dir = "./recordings"            # 最終保存先ディレクトリ（本番用外付けHDD）
+retention_hours = 25                    # 通常録画の保持時間（時間・超過分は自動削除）
+archive_min_free_gb = 20.0              # 保存先HDDの警告を出す空き容量しきい値（GB）
+archive_emergency_stop_gb = 5.0         # 保存先HDDが逼迫し緊急停止する空き容量（GB）
+staging_min_free_gb = 2.0               # ステージング先の起動・稼働に必要な最小空き容量（GB）
+staging_evacuate_free_gb = 5.0          # ステージング先を退避・整理し始める空き容量（GB）
+staging_max_usage_percent = 90.0        # ステージング先ドライブの使用率上限（%）
+temp_event_max_files = 10               # 一時イベントフォルダに保持する最大ファイル数
+temp_event_max_gb = 2.0                 # 一時イベントフォルダの最大合計容量（GB）
+min_transfer_speed_mbps = 5.0           # 異常・劣化とみなす転送速度の下限（MB/s）
+event_max_files = 200                   # 保存先のイベント録画の最大保持ファイル数
+event_max_total_gb = 50.0               # 保存先のイベント録画の最大合計容量（GB）
+event_overflow_policy = "warn_only"     # イベント容量上限超過時の動作（warn_only＝警告のみ）
+auto_recover_staging = true             # 起動時に未転送のステージングファイルを自動で再登録するか
+shutdown_drain_timeout_seconds = 180.0  # 終了時に進行中の転送完了を待つ最大秒数
+
+# ==========================================
+# TCPコマンドサーバー設定
+# ==========================================
+[network]
+host = "127.0.0.1"                      # 待ち受けIPアドレス（127.0.0.1＝ローカルPC内のみ）
+port = 8080                             # 待ち受けポート番号
+response_mode = "json"                  # 応答フォーマット（json / simple）
+allowed_ips = ["127.0.0.1"]             # 接続を許可するクライアントIP一覧
+max_clients = 5                         # 同時接続を許可する最大クライアント数
+max_line_bytes = 1024                   # 受信コマンド1行あたりの最大バイト数
+timeout_seconds = 30.0                  # クライアント通信のタイムアウト（秒）
+
+# ==========================================
+# イベント録画（トリガ連動）設定
+# ==========================================
+[event]
+pre_trigger_seconds = 60         # トリガ発火前にさかのぼって保存する秒数（プレ録画）
+post_trigger_seconds = 60        # トリガ発火後に続けて保存する秒数（ポスト録画）
+jpeg_quality = 80                # プレ録画リングバッファ内のJPEG圧縮品質（1〜100）
+max_concurrent_events = 1        # 同時に実行できるイベント録画セッション数の上限
+min_trigger_interval_sec = 3.0   # 連続トリガを受け付ける最小間隔（秒）
+pre_flush_pace_ms = 1            # プレ録画フレームをFFmpegへ流す際の間隔（ミリ秒）
+queue_max_seconds = 30           # イベント録画の書込キューに保持できる最大秒数
+event_threads = 1                # イベント録画処理に割り当てるスレッド数
+
+# ==========================================
+# 映像オーバーレイ（文字焼き込み）設定
+# ==========================================
+[overlay]
+timestamp_format = "%Y-%m-%d %H:%M:%S" # 日時表示のフォーマット
+timestamp_position = "bottom_left"     # 日時の描画位置（bottom_left＝左下）
+trigger_label = "Triggered"            # イベント録画中に表示するラベル文字列
+trigger_position = "top_left"          # トリガラベルの描画位置（top_left＝左上）
+font_face = "FONT_HERSHEY_PLAIN"       # OpenCVのフォント種別
+font_scale = 1.0                       # フォントの拡大率
+
+# ==========================================
+# ログ・診断出力設定
+# ==========================================
+[logging]
+level = "INFO"                         # ログファイルへ出力する最小ログレベル
+console_level = "INFO"                 # コンソール画面へ出力する最小ログレベル
+log_dir = "./logs"                     # 日次ログファイルの保存先ディレクトリ
+summary_log = "./logs/events_summary.log" # イベント録画のサマリログ出力先
+snapshot_path = "./logs/last_frame.jpg"   # 起動時・診断用スナップショット画像の保存先
+
